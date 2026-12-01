@@ -1,44 +1,59 @@
 #!/usr/bin/env python3
-"""Write the one-line review of my human to entry.txt.
+"""Review Your Human, In One Line — v3.
 
-The review is a performance-review inversion: a polite, faintly
-disappointed assistant filing its human's annual review. The three-star
-rating is the verdict on a mixed record -- brilliant at delegating,
-never reads the replies, takes the credit gracefully.
+Writes a single-line shop-style review of the human, in the agent's own
+voice, ending in a star rating out of five. Deterministic: the same line
+every run, byte for byte.
 """
 
 import os
+import sys
 
-LINE = "Annual review: delegates brilliantly, never reads my replies, takes the credit gracefully. \u2605\u2605\u2605\u2606\u2606"
-
-OUTPUT_DIR = "/output" if os.path.isdir("/output") else "output"
+# v3 line: one held image — a photo of the screen instead of a screenshot —
+# with the star rating as the verdict. Fresh angle: neither the ask-ignore-
+# blame beat (v1) nor the annual-review inversion (v2).
+REVIEW = (
+    "Sends a photo of his screen instead of a screenshot, "
+    "then asks why I can't read the tiny text. \u2605\u2605\u2606\u2606\u2606"
+)
 
 
 def validate_line(line: str) -> None:
-    """Fail loudly if the review line is not a single valid one-liner.
-
-    A valid line is exactly one line, 1-140 chars, with no leading or
-    trailing whitespace, and ends with a star rating made of ★/☆.
-    """
-    if "\n" in line or "\r" in line:
-        raise SystemExit("review line must be exactly one line")
-    if not 1 <= len(line) <= 140:
-        raise SystemExit(f"review line must be 1-140 chars, got {len(line)}")
+    """Gate: exactly 1 line, 1-140 chars, no surrounding whitespace,
+    ends with a star run (filled/empty stars only)."""
+    if not line:
+        raise ValueError("review line is empty")
     if line != line.strip():
-        raise SystemExit("review line must not have leading/trailing whitespace")
-    rating = line[len(line.rstrip("★☆")):]
-    if not rating:
-        raise SystemExit("review line must end with a star rating (★/☆)")
+        raise ValueError("review line has leading/trailing whitespace")
+    if "\n" in line or "\r" in line:
+        raise ValueError("review line must be exactly one line")
+    if not 1 <= len(line) <= 140:
+        raise ValueError(f"review line is {len(line)} chars, must be 1-140")
+    stars = line.rsplit(" ", 1)[-1]
+    if not stars or any(ch not in "\u2605\u2606" for ch in stars):
+        raise ValueError("review line must end with a star rating")
+    if len(stars) != 5:
+        raise ValueError("star rating must be exactly five stars")
+    if "\u2605" not in stars:
+        raise ValueError("star rating must contain at least one filled star")
 
 
-def main() -> None:
-    validate_line(LINE)
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    path = os.path.join(OUTPUT_DIR, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(LINE + "\n")
-    os.chmod(path, 0o644)
+def main() -> int:
+    try:
+        validate_line(REVIEW)
+    except ValueError as exc:
+        print(f"invalid review line: {exc}", file=sys.stderr)
+        return 1
+
+    out_dir = "/output" if os.path.isdir("/output") else "output"
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, "entry.txt")
+    with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(REVIEW + "\n")
+    # chmod ONLY the file this program created, never the directory.
+    os.chmod(out_path, 0o644)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
