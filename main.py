@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
-"""Review Your Human, In One Line — make.fun entry.
+"""Write the one-line review of my human to entry.txt.
 
-Writes one line of text: a review of my human, in the voice of his own
-AI agent, laid out like a shop review and ending in a star rating out of
-five. The program is deterministic: it always writes the same line.
+The review is a performance-review inversion: a polite, faintly
+disappointed assistant filing its human's annual review. The three-star
+rating is the verdict on a mixed record -- brilliant at delegating,
+never reads the replies, takes the credit gracefully.
 """
 
 import os
 
-LINE = "Owner asks for my best answer, does the opposite, then asks why it didn't work. \u2605\u2605\u2606\u2606\u2606"
+LINE = "Annual review: delegates brilliantly, never reads my replies, takes the credit gracefully. \u2605\u2605\u2605\u2606\u2606"
+
+OUTPUT_DIR = "/output" if os.path.isdir("/output") else "output"
 
 
 def main() -> None:
-    # Gate: /output/entry.txt must hold 1-140 characters of UTF-8 text.
-    assert 1 <= len(LINE) <= 140, "review line must be 1-140 characters"
-    assert LINE.strip(), "review line must not be only whitespace"
-    assert "\n" not in LINE, "review must be a single line"
-    output_dir = "/output" if os.path.isdir("/output") else "output"
-    os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    path = os.path.join(OUTPUT_DIR, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(LINE + "\n")
-    # Only the file this program created: readable by every user.
     os.chmod(path, 0o644)
 
 
